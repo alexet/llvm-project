@@ -111,7 +111,9 @@ typedef uint_t uint;
 #endif
 
 #if defined(__NetBSD__) || defined(__DragonFly__) || defined(__GNU__) ||       \
-    defined(__MVS__)
+    defined(__MVS__) || defined(__etos__)
+// etos (mlibc): struct statvfs uses the Linux-ABI field name f_flag, not the
+// BSD-style f_flags the #else branch below assumes.
 #define STATVFS_F_FLAG(vfs) (vfs).f_flag
 #else
 #define STATVFS_F_FLAG(vfs) (vfs).f_flags
@@ -516,6 +518,11 @@ static bool is_local_impl(struct STATVFS &Vfs) {
   return true;
 #elif defined(__EMSCRIPTEN__)
   // Emscripten doesn't currently support remote filesystem mounts.
+  return true;
+#elif defined(__etos__)
+  // etos doesn't support remote filesystem mounts (initfs/fatd are always
+  // local), and mlibc's statvfs doesn't populate a BSD-style MNT_LOCAL flag
+  // in f_flag.
   return true;
 #elif defined(__HAIKU__)
   // Haiku doesn't expose this information.

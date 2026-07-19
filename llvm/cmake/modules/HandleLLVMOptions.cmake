@@ -242,6 +242,12 @@ elseif(FUCHSIA OR UNIX OR CYGWIN)
   else()
     set(LLVM_HAVE_LINK_VERSION_SCRIPT 1)
   endif()
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Generic" AND LLVM_FORCE_ON_UNIX)
+  # etos (see tools/etos-llvm-toolchain.cmake in the etos tree): a
+  # freestanding CMAKE_SYSTEM_NAME=Generic target that nonetheless has a real
+  # (if limited) POSIX surface via mlibc, unlike a true bare-metal target.
+  set(LLVM_ON_UNIX 1)
+  set(LLVM_HAVE_LINK_VERSION_SCRIPT 0)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Generic")
   set(LLVM_ON_UNIX 0)
   set(LLVM_HAVE_LINK_VERSION_SCRIPT 0)

@@ -18,6 +18,14 @@
 #include <chrono>
 #include <random>
 
+// etos has no entropy source (no getrandom/urandom-equivalent syscall), so
+// its libc++ is built with _LIBCPP_HAS_RANDOM_DEVICE off and std::random_device
+// isn't available. Backoff jitter doesn't need real randomness -- a
+// steady_clock-seeded PRNG is fine here.
+#if !_LIBCPP_HAS_RANDOM_DEVICE
+#define LLVM_NO_RANDOM_DEVICE 1
+#endif
+
 namespace llvm {
 
 /// A class to help implement exponential backoff.
@@ -57,7 +65,12 @@ private:
   duration MinWait;
   duration MaxWait;
   time_point EndTime;
+#if LLVM_NO_RANDOM_DEVICE
+  std::mt19937 RandDev{static_cast<unsigned>(
+      std::chrono::steady_clock::now().time_since_epoch().count())};
+#else
   std::random_device RandDev;
+#endif
   int64_t CurrentMultiplier = 1;
 };
 
