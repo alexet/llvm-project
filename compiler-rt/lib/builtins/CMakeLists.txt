@@ -128,6 +128,7 @@ set(GENERIC_SOURCES
   floatsidf.c
   floatsisf.c
   floattidf.c
+  floattihf.c
   floattisf.c
   floatundidf.c
   floatundisf.c

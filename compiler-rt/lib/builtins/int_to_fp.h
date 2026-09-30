@@ -40,7 +40,18 @@ static __inline int clzSrcT(usrc_t x) { return __clzti2(x); }
 #error Source should be a handled integer type.
 #endif
 
-#if defined DST_SINGLE
+#if defined DST_HALF
+// _Float16 is only usable where the compiler supports it; see the
+// COMPILER_RT_HAS_FLOAT16 handling in fp_trunc.h.
+typedef _Float16 dst_t;
+typedef uint16_t dst_rep_t;
+#define DST_REP_C UINT16_C
+
+enum {
+  dstSigBits = 10,
+};
+
+#elif defined DST_SINGLE
 typedef float dst_t;
 typedef uint32_t dst_rep_t;
 #define DST_REP_C UINT32_C
