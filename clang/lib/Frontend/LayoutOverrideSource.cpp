@@ -6,6 +6,7 @@
 //
 //===----------------------------------------------------------------------===//
 #include "clang/Frontend/LayoutOverrideSource.h"
+#include "llvm/Support/MemoryBuffer.h"
 #include "clang/AST/Decl.h"
 #include "clang/AST/DeclCXX.h"
 #include "clang/AST/Type.h"
@@ -41,18 +42,25 @@ static bool parseUnsigned(StringRef &S, unsigned long long &ULL) {
 }
 
 LayoutOverrideSource::LayoutOverrideSource(StringRef Filename) {
-  std::ifstream Input(Filename.str().c_str());
-  if (!Input.is_open())
+  // MemoryBuffer rather than std::ifstream: libc++ configured without
+  // <filesystem> support (etos) has no <fstream>.
+  auto InputBuf = llvm::MemoryBuffer::getFile(Filename);
+  if (!InputBuf)
     return;
+  StringRef Remaining = (*InputBuf)->getBuffer();
 
   // Parse the output of -fdump-record-layouts.
   std::string CurrentType;
   Layout CurrentLayout;
   bool ExpectingType = false;
 
-  while (Input.good()) {
+  while (!Remaining.empty()) {
     std::string Line;
-    getline(Input, Line);
+    {
+      auto Split = Remaining.split('\n');
+      Line = Split.first.str();
+      Remaining = Split.second;
+    }
 
     StringRef LineStr(Line);
 

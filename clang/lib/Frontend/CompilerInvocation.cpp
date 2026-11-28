@@ -4525,13 +4525,14 @@ bool CompilerInvocation::ParseLangArgs(LangOptions &Opts, ArgList &Args,
   }
 
   if (const Arg *A = Args.getLastArg(OPT_frandomize_layout_seed_file_EQ)) {
-    std::ifstream SeedFile(A->getValue(0));
-
-    if (!SeedFile.is_open())
+    // Read through MemoryBuffer rather than std::ifstream: libc++ configured
+    // without <filesystem> support (etos) has no <fstream>.
+    if (auto SeedFile = llvm::MemoryBuffer::getFile(A->getValue(0))) {
+      Opts.RandstructSeed = (*SeedFile)->getBuffer().split('\n').first.str();
+    } else {
       Diags.Report(diag::err_drv_cannot_open_randomize_layout_seed_file)
           << A->getValue(0);
-
-    std::getline(SeedFile, Opts.RandstructSeed);
+    }
   }
 
   if (const Arg *A = Args.getLastArg(OPT_frandomize_layout_seed_EQ))
